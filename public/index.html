@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inpatient Clinical Round & Visual Dose Scheduler</title>
+  <link rel="icon" href="data:," />
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background-color: #f1f5f9; margin: 0; padding: 20px; color: #1e293b; }
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    /* LOGIN SCREEN STYLES */
+    .login-wrapper { max-width: 440px; margin: 60px auto; background: white; padding: 30px; border-radius: 14px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .login-wrapper h2 { margin: 0 0 6px 0; color: #0f172a; text-align: center; }
+    .login-wrapper p { margin: 0 0 20px 0; color: #64748b; font-size: 0.9rem; text-align: center; }
+    .role-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+    .role-btn { padding: 10px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    .role-btn.active { background: #2563eb; color: white; border-color: #2563eb; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    .error-msg { color: #dc2626; font-size: 13px; margin-bottom: 12px; display: none; text-align: center; font-weight: 600; }
+    .hint-box { background: #f8fafc; border: 1px dashed #cbd5e1; padding: 10px; border-radius: 8px; font-size: 12px; color: #475569; margin-top: 15px; }
+
+    /* DASHBOARD STYLES */
+    header { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+    header h1 { margin: 0; font-size: 1.4rem; color: #0f172a; }
+    header p { margin: 4px 0 0 0; color: #64748b; font-size: 0.9rem; }
+    .header-actions { display: flex; gap: 10px; }
+    .btn-logout { background: #ef4444; color: white; border: none; font-weight: 600; cursor: pointer; padding: 8px 16px; border-radius: 8px; width: auto; }
+    .btn-print { background: #475569; color: white; border: none; font-weight: 600; cursor: pointer; padding: 8px 16px; border-radius: 8px; width: auto; }
+
+    .patient-banner { background: #1e293b; color: white; padding: 16px 20px; border-radius: 12px; margin-bottom: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; font-size: 0.9rem; }
+    .patient-banner span { color: #94a3b8; display: block; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .progress-box { background: white; padding: 15px 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 20px; }
+    .progress-label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 8px; }
+    .progress-bar-bg { background: #e2e8f0; height: 12px; border-radius: 6px; overflow: hidden; }
+    .progress-bar-fill { background: #10b981; height: 100%; width: 0%; transition: width 0.3s ease; }
+
+    .round-card { background: white; padding: 22px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 25px; border-left: 5px solid #2563eb; }
+    .round-card h2 { margin-top: 0; font-size: 1.25rem; color: #1e3a8a; display: flex; justify-content: space-between; align-items: center; }
+    .badge-ward { background: #dcfce7; color: #15803d; padding: 6px 12px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .form-grid-full { grid-column: 1 / -1; }
+    input, select, textarea, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; outline: none; width: 100%; }
+    textarea { resize: vertical; min-height: 60px; }
+    .btn-submit { background: #2563eb; color: white; border: none; font-weight: 600; cursor: pointer; padding: 12px 20px; width: 100%; }
+    .btn-submit:hover { background: #1d4ed8; }
+
+    .schedule-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 15px; color: #0f172a; }
+    .schedule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .slot-column { background: #ffffff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-top: 4px solid #94a3b8; min-height: 280px; }
+    .slot-morning { border-top-color: #f59e0b; }
+    .slot-noon { border-top-color: #06b6d4; }
+    .slot-evening { border-top-color: #6366f1; }
+    .slot-bedtime { border-top-color: #334155; }
+    .slot-header { font-weight: 700; font-size: 1rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .slot-count { background: #f1f5f9; padding: 2px 8px; border-radius: 12px; font-size: 12px; color: #475569; }
+    .med-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 10px; transition: all 0.2s; }
+    .med-card.administered { background: #f1f5f9; opacity: 0.6; }
+    .med-card.administered .med-name { text-decoration: line-through; }
+    .med-header { display: flex; align-items: flex-start; gap: 10px; }
+    .med-header input[type="checkbox"] { width: auto; margin-top: 3px; cursor: pointer; }
+    .med-name { font-weight: 700; font-size: 15px; color: #0f172a; flex-grow: 1; }
+    .med-dose { font-size: 13px; color: #475569; margin: 4px 0 6px 0; }
+    .tag-container { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+    .tag-route { background: #fee2e2; color: #b91c1c; }
+    .tag-meal { background: #e0f2fe; color: #0369a1; }
+    .tag-doctor { background: #fef3c7; color: #b45309; }
+    .btn-delete { background: transparent; border: none; color: #ef4444; font-size: 14px; cursor: pointer; width: auto; padding: 2px 5px; }
+    .empty-msg { color: #94a3b8; font-size: 13px; font-style: italic; text-align: center; margin-top: 40px; }
+
+    .hidden { display: none !important; }
+
+    @media print {
+      body { background: white; padding: 0; }
+      .round-card, button, .btn-delete { display: none !important; }
+      .schedule-grid { grid-template-columns: repeat(4, 1fr); }
+      .slot-column { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. LOGIN VIEW -->
+  <!-- 1. LOGIN & REGISTRATION VIEW -->
+  <div id="login-view" class="login-wrapper">
+    <h2>Hospital Portal</h2>
+    <p>Inpatient Clinical Round & Dose Scheduler</p>
+
+    <div class="role-tabs" style="grid-template-columns: 1fr 1fr 1fr;">
+      <button type="button" class="role-btn active" id="tab-patient" onclick="selectRole('patient')">Patient / Nurse</button>
+      <button type="button" class="role-btn" id="tab-doctor" onclick="selectRole('doctor')">Doctor</button>
+      <button type="button" class="role-btn" id="tab-register" onclick="selectRole('register')">+ Register</button>
+    </div>
+
+    <div id="login-error" class="error-msg"></div>
+    <div id="login-success" style="color: #15803d; background: #dcfce7; padding: 8px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; display: none; text-align: center; font-weight: 600;"></div>
+
+    <!-- LOGIN FORM (Patient & Doctor) -->
+    <form id="login-form">
+      <div class="form-group">
+        <label>Patient ID *</label>
+        <input type="text" id="login-patient-id" placeholder="e.g., IPD-8842" value="IPD-8842" required />
+      </div>
+
+      <div id="doctor-fields" class="hidden">
+        <div class="form-group">
+          <label>Doctor Security PIN *</label>
+          <input type="password" id="login-pin" placeholder="Enter Doctor PIN (1234)" />
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit">Access Schedule ➔</button>
+    </form>
+
+    <!-- NEW REGISTRATION FORM -->
+    <form id="register-form" class="hidden">
+      <div class="form-group">
+        <label>New Patient ID *</label>
+        <input type="text" id="reg-patient-id" placeholder="e.g., IPD-9001" required />
+      </div>
+      <div class="form-group">
+        <label>Patient Full Name *</label>
+        <input type="text" id="reg-patient-name" placeholder="e.g., Kavita Nair" required />
+      </div>
+      <div class="form-group">
+        <label>Admitted Ward & Bed Number *</label>
+        <input type="text" id="reg-ward" placeholder="e.g., ICU - Bed 05" required />
+      </div>
+      <button type="submit" class="btn-submit" style="background: #10b981;">Create Patient Record ✔</button>
+    </form>
+
+    <div class="hint-box">
+      <strong>Quick Guide:</strong><br/>
+      • Click <strong>+ Register</strong> to admit a new patient ID.<br/>
+      • Use <strong>Doctor</strong> (PIN: <code>1234</code>) to add clinical rounds & pills.<br/>
+      • Use <strong>Patient / Nurse</strong> to view and check off doses.
+    </div>
+  </div>
+    <h2>Hospital Portal Login</h2>
+    <p>Access Patient Dose Schedule & Clinical Rounds</p>
+
+    <div class="role-tabs">
+      <button type="button" class="role-btn active" id="tab-patient" onclick="selectRole('patient')">Patient / Nurse</button>
+      <button type="button" class="role-btn" id="tab-doctor" onclick="selectRole('doctor')">Doctor Entry</button>
+    </div>
+
+    <div id="login-error" class="error-msg"></div>
+
+    <form id="login-form">
+      <div class="form-group">
+        <label>Patient ID *</label>
+        <input type="text" id="login-patient-id" placeholder="e.g., IPD-8842" value="IPD-8842" required />
+      </div>
+
+      <!-- Doctor-Only Extra Fields -->
+      <div id="doctor-fields" class="hidden">
+        <div class="form-group">
+          <label>Doctor Security PIN *</label>
+          <input type="password" id="login-pin" placeholder="Enter Doctor PIN (1234)" />
+        </div>
+        <div class="form-group">
+          <label>New Patient Name (If registering new ID)</label>
+          <input type="text" id="login-patient-name" placeholder="e.g., Ananya Verma" />
+        </div>
+        <div class="form-group">
+          <label>Ward & Bed Number (If registering new ID)</label>
+          <input type="text" id="login-ward" placeholder="e.g., ICU - Bed 03" />
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit">Access Schedule ➔</button>
+    </form>
+
+    <div class="hint-box">
+      <strong>Demo Credentials:</strong><br/>
+      • Sample Patient ID: <code>IPD-8842</code><br/>
+      • Doctor PIN: <code>1234</code> (Doctors can also enter any new Patient ID to register them)
+    </div>
+  </div>
+
+  <!-- 2. MAIN DASHBOARD VIEW -->
+  <div id="dashboard-view" class="container hidden">
+    <header>
+      <div>
+        <h1>Inpatient Clinical Round & Dose Scheduler</h1>
+        <p id="role-subtitle">Logged in as Patient / Nurse View</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn-print" onclick="window.print()">Print Chart</button>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <div class="patient-banner">
+      <div><span>Patient Name & ID</span><strong id="banner-patient">-</strong></div>
+      <div><span>Bed / Ward Location</span><strong id="banner-ward">-</strong></div>
+      <div><span>Attending Consultant</span><strong id="display-doctor">Dr. R. Sharma, MD</strong></div>
+      <div><span>Active Clinical Diet</span><strong id="display-diet">Standard Diet</strong></div>
+    </div>
+
+    <div class="progress-box">
+      <div class="progress-label">
+        <span>Today's Bedside Administration Rate</span>
+        <span id="adherence-percent">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div id="progress-fill" class="progress-bar-fill"></div>
+      </div>
+    </div>
+
+    <!-- DOCTOR CLINICAL ROUND ENTRY (Visible only when logged in as Doctor) -->
+    <div id="doctor-round-section" class="round-card hidden">
+      <h2>
+        <span>Doctor's Clinical Round Entry</span>
+        <span class="badge-ward">Doctor Write Access</span>
+      </h2>
+      <form id="round-form">
+        <div class="form-grid">
+          <div>
+            <label style="font-size: 12px; font-weight:600;">Consulting Doctor Name</label>
+            <input type="text" id="doc-name" value="Dr. R. Sharma, MD" required />
+          </div>
+          <div>
+            <label style="font-size: 12px; font-weight:600;">Patient Diet Order</label>
+            <select id="doc-diet">
+              <option value="Diabetic Soft Diet">Diabetic Soft Diet</option>
+              <option value="NPO (Nil Per Oral)">NPO (Nil Per Oral)</option>
+              <option value="Normal Diet">Normal Diet</option>
+              <option value="High Protein Liquid Diet">High Protein Liquid Diet</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 12px; font-weight:600;">Prescribed Medicine / Tablet</label>
+            <input type="text" id="med-name" placeholder="e.g., Tab. Metformin" required />
+          </div>
+          <div>
+            <label style="font-size: 12px; font-weight:600;">Dose Strength</label>
+            <input type="text" id="med-dose" placeholder="e.g., 500 mg" required />
+          </div>
+          <div>
+            <label style="font-size: 12px; font-weight:600;">Route of Administration</label>
+            <select id="med-route">
+              <option value="Oral (Tablet/Cap)">Oral (Tablet/Cap)</option>
+              <option value="IV Infusion">IV Infusion</option>
+              <option value="Subcutaneous (SC)">Subcutaneous (SC)</option>
+              <option value="Ryle's Tube">Ryle's Tube</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 12px; font-weight:600;">Scheduled Time Slot</label>
+            <select id="med-slot">
+              <option value="morning">Morning (08:00 AM)</option>
+              <option value="noon">Noon (01:00 PM)</option>
+              <option value="evening">Evening (07:00 PM)</option>
+              <option value="bedtime">Bedtime (10:00 PM)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size: 12px; font-weight:600;">Meal Instruction</label>
+            <select id="med-meal">
+              <option value="After Food">After Food</option>
+              <option value="Before Food">Before Food</option>
+              <option value="With Meal">With Meal</option>
+              <option value="Empty Stomach">Empty Stomach</option>
+            </select>
+          </div>
+          <div class="form-grid-full">
+            <label style="font-size: 12px; font-weight:600;">Clinical Notes / Doctor Observation</label>
+            <textarea id="doc-notes" placeholder="e.g., Monitor blood sugar before lunch."></textarea>
+          </div>
+        </div>
+        <button type="submit" class="btn-submit" style="width:auto;">+ Save Round to Database</button>
+      </form>
+    </div>
+
+    <!-- VISUAL SCHEDULE -->
+    <div class="schedule-title">Live Patient Bedside Schedule</div>
+    <div class="schedule-grid">
+      <div class="slot-column slot-morning">
+        <div class="slot-header"><span>Morning (08:00 AM)</span><span class="slot-count" id="count-morning">0</span></div>
+        <div id="list-morning"></div>
+      </div>
+      <div class="slot-column slot-noon">
+        <div class="slot-header"><span>Noon (01:00 PM)</span><span class="slot-count" id="count-noon">0</span></div>
+        <div id="list-noon"></div>
+      </div>
+      <div class="slot-column slot-evening">
+        <div class="slot-header"><span>Evening (07:00 PM)</span><span class="slot-count" id="count-evening">0</span></div>
+        <div id="list-evening"></div>
+      </div>
+      <div class="slot-column slot-bedtime">
+        <div class="slot-header"><span>Bedtime (10:00 PM)</span><span class="slot-count" id="count-bedtime">0</span></div>
+        <div id="list-bedtime"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentRole = 'patient';
+    let currentPatient = null;
+    let medications = [];
+
+    // Switch Login Role Tabs
+    // Switch Login / Registration Tabs
+    function selectRole(role) {
+      currentRole = role;
+      document.getElementById('tab-patient').classList.toggle('active', role === 'patient');
+      document.getElementById('tab-doctor').classList.toggle('active', role === 'doctor');
+      document.getElementById('tab-register').classList.toggle('active', role === 'register');
+
+      document.getElementById('login-error').style.display = 'none';
+      document.getElementById('login-success').style.display = 'none';
+
+      if (role === 'register') {
+        document.getElementById('login-form').classList.add('hidden');
+        document.getElementById('register-form').classList.remove('hidden');
+      } else {
+        document.getElementById('register-form').classList.add('hidden');
+        document.getElementById('login-form').classList.remove('hidden');
+        document.getElementById('doctor-fields').classList.toggle('hidden', role !== 'doctor');
+      }
+    }
+
+    // Handle New Patient Registration
+    document.getElementById('register-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const errorBox = document.getElementById('login-error');
+      const successBox = document.getElementById('login-success');
+      errorBox.style.display = 'none';
+      successBox.style.display = 'none';
+
+      const payload = {
+        patientId: document.getElementById('reg-patient-id').value.trim(),
+        patientName: document.getElementById('reg-patient-name').value.trim(),
+        wardBed: document.getElementById('reg-ward').value.trim()
+      };
+
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        errorBox.innerText = data.error;
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      // Auto-fill the newly registered ID into login and switch to Doctor tab
+      document.getElementById('reg-patient-id').value = '';
+      document.getElementById('reg-patient-name').value = '';
+      document.getElementById('reg-ward').value = '';
+      
+      selectRole('doctor');
+      document.getElementById('login-patient-id').value = data.patientId;
+      successBox.innerText = `Registered ${data.patientId}! Enter Doctor PIN (1234) to prescribe.`;
+      successBox.style.display = 'block';
+    });
+
+    // Handle Login Submission
+    document.getElementById('login-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const errorBox = document.getElementById('login-error');
+      errorBox.style.display = 'none';
+
+      const payload = {
+        role: currentRole,
+        patientId: document.getElementById('login-patient-id').value.trim(),
+        pin: document.getElementById('login-pin').value.trim()
+      };
+
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        errorBox.innerText = data.error;
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      currentPatient = data.patient;
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+
+      document.getElementById('banner-patient').innerText = `${currentPatient.patientName} (${currentPatient.patientId})`;
+      document.getElementById('banner-ward').innerText = currentPatient.wardBed;
+
+      if (currentRole === 'doctor') {
+        document.getElementById('role-subtitle').innerText = 'Logged in as Doctor (Full Write & Prescription Access)';
+        document.getElementById('doctor-round-section').classList.remove('hidden');
+      } else {
+        document.getElementById('role-subtitle').innerText = 'Logged in as Patient / Nurse (Bedside Checklist Mode)';
+        document.getElementById('doctor-round-section').classList.add('hidden');
+      }
+
+      loadSchedule();
+    });
+
+    // Handle Login Submission
+    document.getElementById('login-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const errorBox = document.getElementById('login-error');
+      errorBox.style.display = 'none';
+
+      const payload = {
+        role: currentRole,
+        patientId: document.getElementById('login-patient-id').value.trim(),
+        pin: document.getElementById('login-pin').value.trim(),
+        patientName: document.getElementById('login-patient-name').value.trim(),
+        wardBed: document.getElementById('login-ward').value.trim()
+      };
+
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        errorBox.innerText = data.error;
+        errorBox.style.display = 'block';
+        return;
+      }
+
+      // Login Successful
+      currentPatient = data.patient;
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+
+      // Configure Role Permissions
+      document.getElementById('banner-patient').innerText = `${currentPatient.patientName} (${currentPatient.patientId})`;
+      document.getElementById('banner-ward').innerText = currentPatient.wardBed;
+
+      if (currentRole === 'doctor') {
+        document.getElementById('role-subtitle').innerText = 'Logged in as Doctor (Full Write & Prescription Access)';
+        document.getElementById('doctor-round-section').classList.remove('hidden');
+      } else {
+        document.getElementById('role-subtitle').innerText = 'Logged in as Patient / Nurse (Bedside Checklist Mode)';
+        document.getElementById('doctor-round-section').classList.add('hidden');
+      }
+
+      loadSchedule();
+    });
+
+    function logout() {
+      currentPatient = null;
+      medications = [];
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+    }
+
+    async function loadSchedule() {
+      if (!currentPatient) return;
+      const res = await fetch(`/api/medications/${currentPatient.patientId}`);
+      medications = await res.json();
+      renderBedsideSchedule();
+    }
+
+    function renderBedsideSchedule() {
+      const slots = ['morning', 'noon', 'evening', 'bedtime'];
+      slots.forEach(slot => {
+        document.getElementById(`list-${slot}`).innerHTML = '';
+        document.getElementById(`count-${slot}`).innerText = 0;
+      });
+
+      if (medications.length > 0) {
+        const latest = medications[medications.length - 1];
+        document.getElementById('display-doctor').innerText = latest.doctor;
+        document.getElementById('display-diet').innerText = latest.diet;
+      }
+
+      medications.forEach(med => {
+        const column = document.getElementById(`list-${med.slot}`);
+        if (!column) return;
+
+        const isGiven = med.administered === 1;
+        // Only show delete button if logged in as Doctor
+        const deleteBtn = currentRole === 'doctor'
+          ? `<button class="btn-delete" title="Remove" onclick="deleteMed(${med.id})">✕</button>`
+          : '';
+
+        const card = document.createElement('div');
+        card.className = `med-card ${isGiven ? 'administered' : ''}`;
+        card.innerHTML = `
+          <div class="med-header">
+            <input type="checkbox" ${isGiven ? 'checked' : ''} onchange="toggleDose(${med.id})">
+            <span class="med-name">${med.name}</span>
+            ${deleteBtn}
+          </div>
+          <div class="med-dose"><strong>Dose:</strong> ${med.dose}</div>
+          <div class="tag-container">
+            <span class="tag tag-route">${med.route}</span>
+            <span class="tag tag-meal">${med.meal}</span>
+            <span class="tag tag-doctor">${med.doctor}</span>
+          </div>
+          ${med.notes ? `<div style="font-size:11px; color:#64748b; margin-top:6px; font-style:italic;">Notes: ${med.notes}</div>` : ''}
+        `;
+        column.appendChild(card);
+      });
+
+      slots.forEach(slot => {
+        const count = medications.filter(m => m.slot === slot).length;
+        document.getElementById(`count-${slot}`).innerText = count;
+        if (count === 0) {
+          document.getElementById(`list-${slot}`).innerHTML = `<div class="empty-msg">No treatments scheduled</div>`;
+        }
+      });
+
+      updateAdherenceRate();
+    }
+
+    function updateAdherenceRate() {
+      const fill = document.getElementById('progress-fill');
+      const text = document.getElementById('adherence-percent');
+      if (medications.length === 0) {
+        fill.style.width = '0%';
+        text.innerText = '0%';
+        return;
+      }
+      const givenCount = medications.filter(m => m.administered === 1).length;
+      const percent = Math.round((givenCount / medications.length) * 100);
+      fill.style.width = `${percent}%`;
+      text.innerText = `${percent}% (${givenCount}/${medications.length} Doses Given)`;
+    }
+
+    document.getElementById('round-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const payload = {
+        patientId: currentPatient.patientId,
+        doctor: document.getElementById('doc-name').value.trim(),
+        diet: document.getElementById('doc-diet').value,
+        name: document.getElementById('med-name').value.trim(),
+        dose: document.getElementById('med-dose').value.trim(),
+        route: document.getElementById('med-route').value,
+        slot: document.getElementById('med-slot').value,
+        meal: document.getElementById('med-meal').value,
+        notes: document.getElementById('doc-notes').value.trim()
+      };
+
+      await fetch('/api/medications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      document.getElementById('med-name').value = '';
+      document.getElementById('med-dose').value = '';
+      document.getElementById('doc-notes').value = '';
+      loadSchedule();
+    });
+
+    window.toggleDose = async function (id) {
+      await fetch(`/api/medications/${id}/toggle`, { method: 'PATCH' });
+      loadSchedule();
+    };
+
+    window.deleteMed = async function (id) {
+      await fetch(`/api/medications/${id}`, { method: 'DELETE' });
+      loadSchedule();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Leftover Node.js files
+node_modules/
+package.json
+package-lock.json
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# Local SQLite database & environment secrets
+*.db
+*.sqlite
+*.sqlite3
+.env
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
